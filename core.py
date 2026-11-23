@@ -27,17 +27,34 @@ class SystemCore:
     def get_junk_paths(self) -> list[Path]:
         paths = [Path(tempfile.gettempdir())]
         home = Path.home()
+
         if self.os_type == "Linux":
-            paths.append(home / ".cache" / "thumbnails")
+            paths.extend([
+                home / ".cache" / "thumbnails",
+                home / ".cache" / "google-chrome" / "Default" / "Cache",
+                home / ".cache" / "chromium" / "Default" / "Cache",
+                home / ".cache" / "mozilla" / "firefox",
+            ])
         elif self.os_type == "Windows":
             local_app = os.getenv("LOCALAPPDATA")
             if local_app:
-                paths.append(Path(local_app) / "Temp")
+                la = Path(local_app)
+                paths.extend([
+                    la / "Temp",
+                    la / "Google" / "Chrome" / "User Data" / "Default" / "Cache",
+                    la / "Microsoft" / "Edge" / "User Data" / "Default" / "Cache",
+                    la / "Yandex" / "YandexBrowser" / "User Data" / "Default" / "Cache",
+                ])
             win_temp = Path("C:/Windows/Temp")
             if win_temp.exists():
                 paths.append(win_temp)
         elif self.os_type == "Darwin":
-            paths.append(home / "Library" / "Caches")
+            lib_cache = home / "Library" / "Caches"
+            paths.extend([
+                lib_cache,
+                lib_cache / "Google" / "Chrome",
+            ])
+
         return [p for p in paths if p.exists()]
 
     def scan_junk(self) -> float:
@@ -80,6 +97,7 @@ class SystemCore:
         closed_count = 0
         freed_ram_bytes = 0
         my_pid = os.getpid()
+
         for proc in psutil.process_iter(["pid", "name", "memory_info"]):
             try:
                 if proc.info["pid"] == my_pid:
@@ -92,6 +110,7 @@ class SystemCore:
                     closed_count += 1
             except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
                 continue
+
         return {
             "closed_apps": closed_count,
             "freed_ram_mb": round(freed_ram_bytes / (1024 ** 2), 1)
@@ -125,10 +144,10 @@ class SystemCore:
 
     def verify_key(self, key: str) -> bool:
         parts = key.strip().upper().split("-")
-        if len(parts) != 3 or parts[0] != "PULSE" or len(parts[1]) != 4:
+        if len(parts) != 3 or parts != "PULSE" or len(parts) != 4:
             return False
-        expected = str(sum(ord(c) for c in parts[1]) * 7)
-        if parts[2] == expected:
+        expected = str(sum(ord(c) for c in parts) * 7)
+        if parts == expected:
             (Path.home() / ".pulsecore_pro").write_text(key.strip().upper())
             return True
         return False

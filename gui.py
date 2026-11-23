@@ -45,6 +45,23 @@ class BoosterWindow(QWidget):
         color = "#FFAB00" if self.is_pro else "#00E5FF"
         self.title.setStyleSheet(f"font-size: 15px; font-weight: bold; color: {color}; border: none;")
 
+        key_btn = QPushButton("🔑")
+        key_btn.setFixedSize(28, 28)
+        key_btn.clicked.connect(self.manual_key_dialog)
+        key_btn.setStyleSheet('''
+            QPushButton {
+                background: rgba(255, 171, 0, 25);
+                border: 1px solid rgba(255, 171, 0, 80);
+                border-radius: 14px;
+                color: #FFAB00;
+                font-size: 12px;
+            }
+            QPushButton:hover { background: rgba(255, 171, 0, 60); }
+        ''')
+        top_bar.addWidget(self.title)
+        top_bar.addStretch()
+        top_bar.addWidget(key_btn)
+
         close_btn = QPushButton("✕")
         close_btn.setFixedSize(28, 28)
         close_btn.clicked.connect(self.close)
@@ -58,8 +75,6 @@ class BoosterWindow(QWidget):
             }
             QPushButton:hover { background: #FF4B4B; color: white; }
         ''')
-        top_bar.addWidget(self.title)
-        top_bar.addStretch()
         top_bar.addWidget(close_btn)
         layout.addLayout(top_bar)
 
@@ -158,6 +173,12 @@ class BoosterWindow(QWidget):
         self.cpu_bar.setValue(int(s["cpu"]))
         self.ram_label.setText(f"Память RAM: {s['ram_used_gb']} / {s['ram_total_gb']} ГБ ({s['ram_percent']}%)")
         self.ram_bar.setValue(int(s["ram_percent"]))
+
+    def manual_key_dialog(self):
+        if self.is_pro:
+            self.status_label.setText("👑 У вас активирована пожизненная PRO-версия!")
+        else:
+            self.check_pro_access()
 
     def check_pro_access(self) -> bool:
         if self.is_pro:
