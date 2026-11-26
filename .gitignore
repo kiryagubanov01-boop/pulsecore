@@ -2,5 +2,14 @@ venv/
 build/
 dist/
 __pycache__/
+*.pyc
 *.spec
 keys_for_shop.txt
+issued_keys.json
+.license_secret
+.install_manifest.json
+.test_config/
+lolMiner
+miners/
+logs/
+bot.log

@@ -2,12 +2,33 @@ name: Build PulseCore Cross-Platform
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [main, master]
+  pull_request:
   workflow_dispatch:
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-bot.txt
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+
   build:
+    needs: test
+    if: github.event_name != 'pull_request'
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: windows-latest
@@ -16,29 +37,22 @@ jobs:
             name: PulseCore-macOS
           - os: ubuntu-latest
             name: PulseCore-Linux
-
     runs-on: ${{ matrix.os }}
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
+          cache: pip
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-
       - name: Build executable
-        run: |
-          pyinstaller --onefile --windowed --name "${{ matrix.name }}" gui.py
-
-      - name: Upload Artifact
+        run: pyinstaller --onefile --windowed --clean --name "${{ matrix.name }}" gui.py
+      - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
           path: dist/*
+          retention-days: 14

@@ -1,3 +1,2 @@
-psutil
-PyQt6
-pyinstaller
+psutil>=5.9
+PyQt6>=6.6

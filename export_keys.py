@@ -1,14 +1,33 @@
-import random, string
+from __future__ import annotations
 
-def export_batch(count=100, filename="keys_for_shop.txt"):
-    unique_keys = set()
-    while len(unique_keys) < count:
-        part1 = "".join(random.choices(string.ascii_uppercase + string.digits, k=4))
-        part2 = str(sum(ord(c) for c in part1) * 7)
-        unique_keys.add(f"PULSE-{part1}-{part2}")
-    with open(filename, "w") as f:
-        f.write(chr(10).join(unique_keys))
-    print(f"Сгенерировано {count} уникальных ключей в файл: {filename}")
+import argparse
+from pathlib import Path
+
+from keygen import generate_keys
+
+
+def export_batch(count: int, filename: str, plan: str, days: int | None) -> list[str]:
+    keys = list(dict.fromkeys(generate_keys(count, plan, days)))
+    path = Path(filename)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(keys) + "\n", encoding="utf-8")
+    try:
+        path.chmod(0o600)
+    except OSError:
+        pass
+    return keys
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Export a batch of PulseCore keys")
+    parser.add_argument("--count", type=int, default=100)
+    parser.add_argument("--plan", choices=("free", "pro"), default="pro")
+    parser.add_argument("--days", type=int, default=None)
+    parser.add_argument("--filename", default="keys_for_shop.txt")
+    args = parser.parse_args()
+    keys = export_batch(args.count, args.filename, args.plan, args.days)
+    print(f"Exported {len(keys)} keys to {args.filename}")
+
 
 if __name__ == "__main__":
-    export_batch(100)
+    main()
